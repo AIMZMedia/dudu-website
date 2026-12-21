@@ -25,6 +25,36 @@
     .game-stats{flex-wrap:wrap}.game-stat.cooldown b{font-size:15px;white-space:nowrap}
     .collection-more-btn{display:block;margin:18px auto 0;padding:11px 18px;border:1px solid #e7cdb8;border-radius:999px;background:#fffaf4;color:#5d4638;font-weight:900;cursor:pointer;transition:.2s}.collection-more-btn:hover{background:#f17861;color:#fff;border-color:#f17861}.collection-more{display:none;margin-top:12px}.collection-more.open{display:grid}.collection-more .collection-item div{background-color:#fff8ee!important;mix-blend-mode:multiply}
     .collection-more .collection-item div{background:#fff8ee!important;display:flex;align-items:center;justify-content:center;overflow:hidden}.collection-more .collection-item img{width:100%;height:100%;object-fit:contain;display:block}
+    @media(max-width:760px){
+      body{overflow-x:hidden}
+      header.wrap{height:64px;padding-left:16px;padding-right:16px}
+      .logo{font-size:22px}nav{gap:10px;font-size:12px;white-space:nowrap}
+      .landing{width:100%;padding:18px 16px 36px;margin:0;gap:14px}
+      .landing-intro{min-height:0;padding:28px 22px 24px;border-radius:22px}
+      .landing-intro h2{font-size:clamp(31px,9.2vw,40px);line-height:1.12;letter-spacing:-.07em;word-break:keep-all;margin-bottom:12px}
+      .landing-intro p{font-size:13px;line-height:1.7;word-break:keep-all;padding-right:0}
+      .landing-character{position:relative;right:auto;bottom:auto;justify-content:center;align-items:center;margin-top:18px;gap:8px}
+      .landing-character img{width:118px;height:136px}
+      .landing-character-copy{width:min(155px,44vw);font-size:11px;padding:10px 11px}
+      .landing-character-copy b{font-size:12px}
+      .landing-grid{grid-template-columns:1fr;gap:12px}
+      .landing-card{min-height:0;padding:20px}
+      .landing-extra{gap:14px}
+      .daily-dudu,.dudu-guide{grid-template-columns:1fr;padding:18px}
+      .collection-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .dudu-collection{padding:18px}
+      .collection-head{align-items:start;gap:8px}
+      .collection-head span{font-size:10px;white-space:nowrap}
+      .record-strip{grid-template-columns:1fr}
+      .game-top{align-items:flex-start;flex-direction:column}
+      .game-stats{width:100%;justify-content:flex-start}
+      .dudu-game{padding:16px;border-radius:20px}
+      .section-head h2{font-size:29px}
+      .cards{gap:14px}
+      .card{padding:18px;border-radius:20px}
+      .quiz-card{padding:20px;border-radius:20px}
+      .quiz-card h3{font-size:21px;word-break:keep-all}
+    }
   </style>
 </head>
 <body>
