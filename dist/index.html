@@ -184,5 +184,41 @@
     const updateTypeArt=()=>{const type=document.querySelector('#type')?.textContent.trim();if(type&&typeArt){typeArt.innerHTML='<img src="assets/mole-mbti-'+type+'.png" alt="'+type+' 두두">'}};updateTypeArt();new MutationObserver(updateTypeArt).observe(document.querySelector('#type'),{childList:true,characterData:true,subtree:true});
     const dailyVisual=document.querySelector('.daily-dudu-art img');if(dailyVisual){const dailyText=document.querySelector('.daily-dudu h3')?.textContent||'';const dailyClass=dailyText.includes('안경')?'glasses':dailyText.includes('몸짱')?'strong':dailyText.includes('공부')?'study':'sleep';const visual=document.createElement('div');visual.className='daily-dudu-visual '+dailyClass;visual.setAttribute('role','img');visual.setAttribute('aria-label',dailyText);dailyVisual.replaceWith(visual)}
   </script>
+  <script type="module">
+    const faceModelUrl='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+    window.duduFaceReady=(async()=>{
+      try{
+        const {FilesetResolver,FaceLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm');
+        const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');
+        return await FaceLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:faceModelUrl,delegate:'GPU'},runningMode:'IMAGE',numFaces:1});
+      }catch(error){window.duduFaceLoadError=error;throw error}
+    })();
+  </script>
+  <script>
+    (()=>{
+      const analyzeButton=document.querySelector('#analyze'), previewImage=document.querySelector('#preview'), result=document.querySelector('#faceResult'), errorBox=document.querySelector('.face-error');
+      const status=document.createElement('div');status.className='face-status';status.textContent='무료 얼굴 AI를 준비하고 있어요…';status.style.cssText='font-size:12px;color:#8f7b70;margin-top:9px;text-align:center';analyzeButton.after(status);
+      const clamp=(value,min=0,max=100)=>Math.max(min,Math.min(max,value));
+      const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+      const setTrait=(id,value)=>{const v=Math.round(clamp(value));document.querySelector('#'+id).style.width=v+'%';document.querySelector('#'+id+'Value').textContent=v+'%';return v};
+      const loadImage=file=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=URL.createObjectURL(file)});
+      analyzeButton.addEventListener('click',async()=>{
+        if(!window.activeDuduFile && !previewImage.src)return;
+        analyzeButton.disabled=true;analyzeButton.textContent='얼굴 특징을 살펴보는 중…';result.classList.remove('show');if(errorBox)errorBox.classList.remove('show');status.textContent='사진 속 얼굴이 실제로 보이는지 확인하고 있어요.';
+        try{
+          const file=window.activeDuduFile||null;const image=file?await loadImage(file):previewImage;const landmarker=await window.duduFaceReady;const detection=landmarker.detect(image);const points=detection.faceLandmarks?.[0];
+          if(!points||points.length<200)throw new Error('NO_FACE');
+          const xs=points.map(p=>p.x),ys=points.map(p=>p.y),faceWidth=Math.max(...xs)-Math.min(...xs),faceHeight=Math.max(...ys)-Math.min(...ys);
+          if(faceWidth<.12||faceHeight<.16)throw new Error('FACE_TOO_SMALL');
+          const eyeDistance=distance(points[33],points[263]),mouthHeight=distance(points[13],points[14]),faceRatio=faceWidth/faceHeight;
+          const roundness=clamp(100-Math.abs(faceRatio-.78)*230),symmetry=clamp(100-Math.abs(distance(points[33],points[1])-distance(points[263],points[1]))*650),compactness=clamp(eyeDistance/faceWidth*185),smile=clamp(mouthHeight/faceHeight*720);
+          const traits=[clamp(43+roundness*.43+symmetry*.14),clamp(39+roundness*.46+compactness*.15),clamp(38+smile*.38+symmetry*.22+roundness*.12),clamp(42+symmetry*.3+compactness*.25+roundness*.15)];
+          const score=Math.round(clamp(traits.reduce((a,b)=>a+b,0)/4,24,91));document.querySelector('#score').textContent=score;document.querySelector('#meter').style.width=score+'%';['traitWarm','traitRound','traitPlay','traitNature'].forEach((id,index)=>setTrait(id,traits[index]));
+          const names=['둥글고 순한 이목구비','둥근 코와 아기자기한 입매','순수한 표정과 환한 미소','다정한 대학 선배 분위기'],topTrait=names[traits.indexOf(Math.max(...traits))];document.querySelector('#faceCopy').textContent=score>82?`두더지상 무드가 선명해요! 특히 ${topTrait} 포인트가 살아 있어요.`:score>68?`두더지상 분위기가 은근히 느껴져요. ${topTrait}에서 귀여운 결이 보여요.`:`두더지상 새싹 발견! 오늘은 ${topTrait} 쪽이 가장 먼저 눈에 들어와요.`;result.classList.add('show');status.textContent='얼굴 특징을 확인했어요. 재미로만 가볍게 봐주세요.';analyzeButton.textContent='다시 분석하기';
+        }catch(error){result.classList.remove('show');if(errorBox){errorBox.textContent=error.message==='NO_FACE'||error.message==='FACE_TOO_SMALL'?'얼굴이 잘 보이는 사진이 아니에요. 사인이나 그림 말고, 얼굴이 보이는 사진을 올려주세요.':'무료 얼굴 AI를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';errorBox.classList.add('show')}status.textContent='얼굴 사진만 분석할 수 있어요.';analyzeButton.textContent='두더지상 지수 보기'}finally{analyzeButton.disabled=false}
+      });
+      const originalLoad=window.loadPhoto;document.querySelectorAll('#photo,#photoAgain').forEach(input=>input.addEventListener('change',()=>{if(input.files[0]){window.activeDuduFile=input.files[0];status.textContent='사진이 준비됐어요. 얼굴 AI로 확인해볼까요?';if(errorBox)errorBox.classList.remove('show')}}));
+    })();
+  </script>
 </body>
 </html>
