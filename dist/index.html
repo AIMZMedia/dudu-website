@@ -200,9 +200,10 @@
     const faceModelUrl='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
     window.duduFaceReady=(async()=>{
       try{
-        const {FilesetResolver,FaceLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm');
-        const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');
-        return await FaceLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:faceModelUrl,delegate:'GPU'},runningMode:'IMAGE',numFaces:1});
+        const {FilesetResolver,FaceLandmarker}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/+esm');
+        const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm');
+        const options={baseOptions:{modelAssetPath:faceModelUrl},runningMode:'IMAGE',numFaces:1};
+        try{return await FaceLandmarker.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:'GPU'}})}catch(gpuError){return await FaceLandmarker.createFromOptions(vision,options)}
       }catch(error){window.duduFaceLoadError=error;throw error}
     })();
   </script>
